@@ -121,6 +121,7 @@ class EigenvectorNumpyCentralityAgent(
 	VertexCentralityAgent,
 ):
 	name = "Bonacich"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.eigenvector_centrality_numpy(
@@ -155,6 +156,7 @@ class KatzNumpyCentralityAgent(
 	VertexCentralityAgent,
 ):
 	name = "Katz"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.katz_centrality_numpy(
@@ -185,6 +187,7 @@ class CurrentFlowBetweennessCentralityAgent(
 	VertexCentralityAgent,
 ):
 	name = "Newman"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.current_flow_betweenness_centrality(
@@ -200,6 +203,7 @@ class ApproximateCurrentFlowBetweennessCentralityAgent(
 	VertexCentralityAgent,
 ):
 	name = "Bozzo"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.approximate_current_flow_betweenness_centrality(
@@ -215,6 +219,7 @@ class CurrentFlowBetweennessCentralitySubsetAgent(
 	VertexCentralityAgent,
 ):
 	name = "Fleischer"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.current_flow_betweenness_centrality_subset(
@@ -232,6 +237,7 @@ class CurrentFlowClosenessCentralityAgent(
 	VertexCentralityAgent,
 ):
 	name = "Zelen"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.current_flow_closeness_centrality(
@@ -247,6 +253,7 @@ class InformationCentralityAgent(
 	VertexCentralityAgent,
 ):
 	name = "Stephenson"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.information_centrality(
@@ -262,6 +269,7 @@ class CommunicabilityBetweennessCentralityAgent(
 	VertexCentralityAgent,
 ):
 	name = "Higham"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.communicability_betweenness_centrality(
@@ -288,6 +296,7 @@ class SubgraphCentralityExpAgent(
 	VertexCentralityAgent,
 ):
 	name = "Rodriguez-Velazquez"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.subgraph_centrality_exp(graph)
@@ -346,6 +355,7 @@ class LaplacianCentralityAgent(
 	VertexCentralityAgent,
 ):
 	name = "Qi"
+	required_modules = ("scipy",)
 
 	def vertex_centrality(self, graph):
 		return nx.laplacian_centrality(
