@@ -27,7 +27,11 @@ These two need nothing beyond the core library.
 
 ### Graph Agents
 
-The rest are built on [`networkx`](https://networkx.org/) and [`scipy`](https://scipy.org/), so they need the `graph-agents` extra (`pip install -e ".[graph-agents]"` from `backend-python/`). Without it, only the baselines above are available. They are grouped by the kind of graph measure they score cells with:
+The rest are built on [`networkx`](https://networkx.org/) and [`scipy`](https://scipy.org/), so they need the `graph-agents` extra (`pip install -e ".[graph-agents]"` from `backend-python/`). Without it, only the baselines above are available.
+
+Only some of them need SciPy: Bonacich, Bozzo, Daniel, Fleischer, Higham, Katz, Mark, Newman, Qi, Rodriguez-Velazquez, Stephenson and Zelen, whose NetworkX measures compute with it. With NetworkX but not SciPy, the other graph agents are still available; these twelve are left out with a warning. An agent says which extra modules it needs with `required_modules` (for example `required_modules = ("scipy",)`), and is registered only when they are installed.
+
+They are grouped by the kind of graph measure they score cells with:
 
 | Source file | Names (classes) |
 | --- | --- |
