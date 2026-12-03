@@ -14,8 +14,11 @@ comparing the two ``Board`` implementations.
 """
 
 import importlib.abc
+import json
 import random
+import subprocess
 import sys
+import textwrap
 from dataclasses import dataclass
 from types import SimpleNamespace
 
@@ -1045,6 +1048,112 @@ def block_imports(monkeypatch):
 		)
 
 	return _block_imports
+
+
+_ISOLATED_SCRIPT = '''
+import importlib.abc
+import json
+import sys
+import warnings
+
+sys.path[:0] = {path!r}
+blocked = {blocked!r}
+
+
+class Blocker(importlib.abc.MetaPathFinder):
+	def find_spec(self, fullname, path=None, target=None):
+		for name in blocked:
+			if fullname == name or fullname.startswith(name + "."):
+				raise ModuleNotFoundError(
+					f"No module named {{fullname!r}}",
+					name=fullname,
+				)
+
+		return None
+
+
+sys.meta_path.insert(0, Blocker())
+namespace = {{"result": {{}}}}
+
+with warnings.catch_warnings(record=True) as caught:
+	warnings.simplefilter("always")
+	exec({code!r}, namespace)
+
+result = namespace["result"]
+result["warnings"] = [str(warning.message) for warning in caught]
+print(json.dumps(result))
+'''
+
+
+@pytest.fixture
+def run_without():
+	"""Run code in a fresh Python process with some packages missing.
+
+	Importing via_ludus registers its agents, and registering an agent
+	twice is an error, so tests that import the package from scratch
+	without a dependency cannot do it in the test process. The code
+	runs in a new interpreter instead, where the named packages (and
+	their submodules) fail to import as if they were not installed.
+
+	The code fills in the dict ``result`` with JSON-serializable values.
+	It is returned with the text of every warning raised while the code
+	ran added under ``"warnings"``.
+	"""
+	def _run_without(blocked, code):
+		script = _ISOLATED_SCRIPT.format(
+			path=list(sys.path),
+			blocked=list(blocked),
+			code=textwrap.dedent(code),
+		)
+
+		completed = subprocess.run(
+			[sys.executable, "-c", script],
+			capture_output=True,
+			text=True,
+			timeout=120,
+		)
+
+		if completed.returncode != 0:
+			pytest.fail(
+				"The isolated process failed:\n" + completed.stderr,
+				pytrace=False,
+			)
+
+		return json.loads(completed.stdout.strip().splitlines()[-1])
+
+	return _run_without
+
+
+# ---------------------------------------------------------------------
+# Graph agents that need SciPy
+#
+# Found by running every graph agent with SciPy blocked, and confirmed in
+# NetworkX's source: each of these calls a NetworkX function that
+# computes with SciPy (current flow, Laplacian, matrix exponential or
+# sparse eigenvalue solvers). The tests in graph_agents/test___init__.py
+# check both directions, so this list cannot silently go out of date.
+# ---------------------------------------------------------------------
+
+SCIPY_GRAPH_AGENTS = frozenset({
+	"Bonacich",             # eigenvector_centrality_numpy
+	"Katz",                 # katz_centrality_numpy
+	"Newman",               # current_flow_betweenness_centrality
+	"Bozzo",                # approximate_current_flow_betweenness_centrality
+	"Fleischer",            # current_flow_betweenness_centrality_subset
+	"Zelen",                # current_flow_closeness_centrality
+	"Stephenson",           # information_centrality
+	"Higham",               # communicability_betweenness_centrality
+	"Rodriguez-Velazquez",  # subgraph_centrality_exp
+	"Qi",                   # laplacian_centrality
+	"Daniel",               # edge_current_flow_betweenness_centrality
+	"Mark",                 # edge_current_flow_betweenness_centrality_subset
+})
+
+
+@pytest.fixture
+def scipy_graph_agents():
+	"""Names of the graph agents that cannot work without SciPy."""
+	return SCIPY_GRAPH_AGENTS
 
 
 # ---------------------------------------------------------------------

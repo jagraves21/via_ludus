@@ -1,8 +1,11 @@
+from abc import ABC, abstractmethod
+
 import pytest
 
 from via_ludus.ai import Agent, AgentBase, ScoringAgent
 from via_ludus.board import Cell, PlayerColor
 from via_ludus.player import scoring
+from via_ludus.utils import OptionalDependencyError
 
 
 # Agents register themselves by name when the class is defined, so every
@@ -156,3 +159,128 @@ class TestChooseMove:
 		agent.select_move(board, player_color.opponent)
 
 		assert validated == [player_color.opponent]
+
+
+# ---------------------------------------------------------------------
+# Required modules
+#
+# An agent can name modules it needs beyond via_ludus's own
+# dependencies. Without them it is defined but not registered, and
+# creating one explains what to install.
+# ---------------------------------------------------------------------
+
+MISSING = "via_ludus_missing_module"
+
+
+@pytest.fixture
+def isolated_registry(monkeypatch):
+	"""Let a test define agents without leaving them registered."""
+	monkeypatch.setattr(AgentBase, "_registry", dict(AgentBase._registry))
+	monkeypatch.setattr(AgentBase, "_unavailable", dict(AgentBase._unavailable))
+
+
+@pytest.mark.usefixtures("isolated_registry")
+class TestRequiredModules:
+	def test_agents_need_no_extra_modules_by_default(self):
+		assert FirstCellAgent.required_modules == ()
+		assert FirstCellAgent.required_extra is None
+		assert FirstCellAgent.missing_modules() == ()
+		assert FirstCellAgent.is_available()
+
+	def test_an_agent_with_its_modules_installed_is_registered(self):
+		class Installed(FirstCellAgent):
+			name = "TestAgent.Installed"
+			required_modules = ("json",)
+
+		assert Installed.is_available()
+		assert AgentBase.get_agents()["TestAgent.Installed"] is Installed
+		assert "TestAgent.Installed" not in AgentBase.get_unavailable_agents()
+		assert Installed(PlayerColor.RED).color is PlayerColor.RED
+
+	def test_an_agent_with_a_missing_module_is_not_registered(self):
+		class Missing(FirstCellAgent):
+			name = "TestAgent.Missing"
+			required_modules = (MISSING,)
+
+		assert not Missing.is_available()
+		assert "TestAgent.Missing" not in AgentBase.get_agents()
+		assert AgentBase.get_unavailable_agents()["TestAgent.Missing"] is Missing
+
+	def test_missing_modules_lists_only_the_missing_ones(self):
+		class Partly(FirstCellAgent):
+			name = "TestAgent.Partly"
+			required_modules = ("json", MISSING, "math")
+
+		assert Partly.missing_modules() == (MISSING,)
+
+	def test_requirements_are_checked_when_the_class_is_defined(self, block_imports):
+		block_imports("json")
+
+		class Blocked(FirstCellAgent):
+			name = "TestAgent.Blocked"
+			required_modules = ("json",)
+
+		assert "TestAgent.Blocked" in AgentBase.get_unavailable_agents()
+
+	def test_creating_an_unavailable_agent_explains_what_to_install(self):
+		class Missing(FirstCellAgent):
+			name = "TestAgent.MissingWithExtra"
+			required_modules = (MISSING,)
+			required_extra = "example"
+
+		with pytest.raises(OptionalDependencyError) as excinfo:
+			Missing(PlayerColor.RED)
+
+		message = str(excinfo.value)
+
+		assert "Missing requires via_ludus_missing_module" in message
+		assert 'pip install -e ".[example]"' in message
+
+	def test_without_an_extra_the_error_names_only_the_module(self):
+		class Missing(FirstCellAgent):
+			name = "TestAgent.MissingNoExtra"
+			required_modules = (MISSING,)
+
+		with pytest.raises(OptionalDependencyError) as excinfo:
+			Missing(PlayerColor.RED)
+
+		assert MISSING in str(excinfo.value)
+		assert "pip install" not in str(excinfo.value)
+
+	def test_subclasses_inherit_the_requirement(self):
+		class Missing(FirstCellAgent):
+			name = "TestAgent.MissingParent"
+			required_modules = (MISSING,)
+
+		class Child(Missing):
+			name = "TestAgent.MissingChild"
+
+		assert "TestAgent.MissingChild" in AgentBase.get_unavailable_agents()
+
+		with pytest.raises(OptionalDependencyError):
+			Child(PlayerColor.RED)
+
+	def test_abstract_agents_are_never_listed(self):
+		class Abstract(Agent, ABC):
+			required_modules = (MISSING,)
+
+			@abstractmethod
+			def extra(self):
+				pass
+
+		assert Abstract not in AgentBase.get_unavailable_agents().values()
+		assert Abstract not in AgentBase.get_agents().values()
+
+	def test_names_must_be_unique_across_available_and_unavailable_agents(self):
+		class Missing(FirstCellAgent):
+			name = "TestAgent.Shared"
+			required_modules = (MISSING,)
+
+		with pytest.raises(ValueError, match="Duplicate agent name"):
+			class Installed(FirstCellAgent):
+				name = "TestAgent.Shared"
+
+	def test_get_unavailable_agents_returns_a_copy(self):
+		AgentBase.get_unavailable_agents()["TestAgent.Injected"] = FirstCellAgent
+
+		assert "TestAgent.Injected" not in AgentBase.get_unavailable_agents()

@@ -92,3 +92,59 @@ class TestPackageExports:
 		exec("from via_ludus import *", namespace)
 
 		assert set(via_ludus.__all__) <= set(namespace)
+
+
+# ---------------------------------------------------------------------
+# Without the optional extras
+#
+# The core of via_ludus needs only numpy. Every extra must stay optional:
+# importing the package and playing a game must work with none of them.
+# ---------------------------------------------------------------------
+
+EVERY_EXTRA = (
+	"tree_forge",
+	"networkx",
+	"scipy",
+	"pandas",
+	"matplotlib",
+	"tqdm",
+)
+
+
+class TestWithoutOptionalExtras:
+	def test_the_package_imports_and_plays_a_game(self, run_without):
+		result = run_without(EVERY_EXTRA, """
+			import via_ludus
+			from via_ludus import PlayerColor, SearchBoard
+			from via_ludus.ai import AI_AGENTS
+
+			board = SearchBoard(size=7)
+			players = {
+				PlayerColor.RED: AI_AGENTS["Dijkstra"](PlayerColor.RED),
+				PlayerColor.BLUE: AI_AGENTS["Random"](PlayerColor.BLUE),
+			}
+			turn = PlayerColor.RED
+
+			while board.winner is None:
+				board.set(*players[turn].choose_move(board), turn.cell)
+				turn = turn.opponent
+
+			result["agents"] = sorted(AI_AGENTS)
+			result["winner"] = board.winner.name
+		""")
+
+		assert result["agents"] == ["Dijkstra", "Random"]
+		assert result["winner"] in {"RED", "BLUE"}
+
+	def test_each_missing_extra_is_explained(self, run_without):
+		result = run_without(EVERY_EXTRA, "import via_ludus")
+
+		registration = [
+			warning
+			for warning in result["warnings"]
+			if "will not be registered" in warning
+		]
+
+		assert len(registration) == 2
+		assert any('".[minimax-agents]"' in warning for warning in registration)
+		assert any('".[graph-agents]"' in warning for warning in registration)
