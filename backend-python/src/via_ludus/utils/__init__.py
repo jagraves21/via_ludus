@@ -6,6 +6,7 @@ from .timing import (
 
 from .optional_dependencies import (
 	OptionalDependencyError,
+	is_module_available,
 	requires_extra,
 )
 
@@ -18,6 +19,7 @@ __all__ = [
 	"time_block",
 
 	"OptionalDependencyError",
+	"is_module_available",
 	"requires_extra",
 
 	"tqdm",
