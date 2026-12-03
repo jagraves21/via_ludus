@@ -145,6 +145,5 @@ class TestWithoutOptionalExtras:
 			if "will not be registered" in warning
 		]
 
-		assert len(registration) == 2
-		assert any('".[minimax-agents]"' in warning for warning in registration)
+		assert len(registration) == 1
 		assert any('".[graph-agents]"' in warning for warning in registration)

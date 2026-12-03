@@ -75,9 +75,9 @@ class TestViaLudusAgents:
 # ---------------------------------------------------------------------
 # Optional agents
 #
-# Minimax needs tree-forge, NetworkX and SciPy; the graph agents need
-# NetworkX. Each is registered only when its dependencies import, and
-# the always-available agents never depend on them.
+# The graph agents need NetworkX. Each is registered only when its
+# dependencies import, and the always-available agents never depend on
+# them.
 # ---------------------------------------------------------------------
 
 REGISTRATION_CODE = """
@@ -87,7 +87,6 @@ REGISTRATION_CODE = """
 	result["agents"] = sorted(agents.VIA_LUDUS_AGENTS)
 	result["all"] = agents.__all__
 	result["registered"] = sorted(AgentBase.get_agents())
-	result["has_minimax"] = hasattr(agents, "MinimaxAgent")
 	result["has_graph_agents"] = hasattr(agents, "GRAPH_AGENTS")
 """
 
@@ -107,43 +106,7 @@ def registration_warnings(result, extra):
 	]
 
 
-class TestOptionalAgentsInThisEnvironment:
-	def test_minimax_is_exported_only_when_registered(self):
-		exported = "MinimaxAgent" in agents_package.__all__
-		registered = "Minimax" in agents_package.VIA_LUDUS_AGENTS
-
-		assert exported == registered == hasattr(agents_package, "MinimaxAgent")
-
-	def test_minimax_is_registered_when_its_dependencies_are_installed(self):
-		pytest.importorskip("tree_forge")
-		pytest.importorskip("networkx")
-		pytest.importorskip("scipy")
-
-		assert (
-			agents_package.VIA_LUDUS_AGENTS["Minimax"]
-			is agents_package.MinimaxAgent
-		)
-
-
 class TestOptionalAgentsWithMissingDependencies:
-	def test_without_tree_forge_minimax_alone_is_left_out(self, run_without):
-		pytest.importorskip("networkx")
-		pytest.importorskip("scipy")
-
-		result = run_without(["tree_forge"], REGISTRATION_CODE)
-
-		assert "Minimax" not in result["agents"]
-		assert "Minimax" not in result["registered"]
-		assert "MinimaxAgent" not in result["all"]
-		assert not result["has_minimax"]
-		assert result["has_graph_agents"]
-		assert "Mark" in result["agents"]
-
-		(warning,) = registration_warnings(result, "minimax-agents")
-
-		assert "tree-forge" in warning
-		assert registration_warnings(result, "graph-agents") == []
-
 	def test_without_scipy_only_the_agents_that_need_it_are_left_out(
 		self,
 		run_without,
@@ -157,7 +120,6 @@ class TestOptionalAgentsWithMissingDependencies:
 		left_out = set(GRAPH_AGENT_NAMES) - set(without["agents"])
 
 		assert left_out == scipy_graph_agents
-		assert "Minimax" not in without["agents"]
 		assert set(without["agents"]) == (
 			{"Random", "Dijkstra"} | (set(GRAPH_AGENT_NAMES) - scipy_graph_agents)
 		)
@@ -178,9 +140,6 @@ class TestOptionalAgentsWithMissingDependencies:
 		assert warning.startswith("scipy is not installed")
 		for name in scipy_graph_agents:
 			assert name in warning
-
-		# Minimax is left out too (it orders moves with Mark).
-		assert len(registration_warnings(result, "minimax-agents")) == 1
 
 	def test_without_scipy_the_unavailable_agents_can_still_be_imported(
 		self,
@@ -204,20 +163,6 @@ class TestOptionalAgentsWithMissingDependencies:
 		assert "requires scipy" in result["error"]
 		assert '".[graph-agents]"' in result["error"]
 
-	def test_without_networkx_neither_minimax_nor_the_graph_agents_register(
-		self,
-		run_without,
-	):
-		result = run_without(["networkx"], REGISTRATION_CODE)
-
-		assert result["agents"] == ["Dijkstra", "Random"]
-		assert result["registered"] == ["Dijkstra", "Random"]
-		assert result["all"] == ["RandomAgent", "ShortestPathAgent", "VIA_LUDUS_AGENTS"]
-		assert not result["has_minimax"]
-		assert not result["has_graph_agents"]
-		assert len(registration_warnings(result, "minimax-agents")) == 1
-		assert len(registration_warnings(result, "graph-agents")) == 1
-
 	def test_with_every_dependency_everything_registers_without_warnings(
 		self,
 		run_without,
@@ -228,8 +173,5 @@ class TestOptionalAgentsWithMissingDependencies:
 
 		result = run_without([], REGISTRATION_CODE)
 
-		assert "Minimax" in result["agents"]
-		assert "MinimaxAgent" in result["all"]
 		assert result["has_graph_agents"]
-		assert registration_warnings(result, "minimax-agents") == []
 		assert registration_warnings(result, "graph-agents") == []
