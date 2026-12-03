@@ -90,8 +90,10 @@ class TestAiAgents:
 		assert len(order) == len(set(order))
 
 	def test_agent_order_has_no_unknown_agents(self):
+		# Every agent is registered only with all the optional extras.
 		pytest.importorskip("networkx")
 		pytest.importorskip("scipy")
+		pytest.importorskip("tree_forge")
 
 		unknown = set(ai_package.agent_order) - set(ai_package.AI_AGENTS)
 

@@ -178,3 +178,22 @@ class TestGetConcreteSubclasses:
 		assert VIA_LUDUS_AGENTS
 		for name, agent_class in VIA_LUDUS_AGENTS.items():
 			assert found[name] is agent_class
+
+	def test_leaves_out_agents_that_are_not_available(self, base):
+		class Available(base):
+			@classmethod
+			def is_available(cls):
+				return True
+
+		class Unavailable(base):
+			@classmethod
+			def is_available(cls):
+				return False
+
+		assert get_concrete_subclasses(base) == {"Available": Available}
+
+	def test_classes_without_is_available_count_as_available(self, base):
+		class Plain(base):
+			pass
+
+		assert get_concrete_subclasses(base) == {"Plain": Plain}

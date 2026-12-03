@@ -6,6 +6,12 @@ from .graph_utils import board_to_player_graph
 
 
 class GraphAgent(ScoringAgent, ABC):
+	# Every graph agent comes with the graph-agents extra. Agents whose
+	# NetworkX function computes with SciPy also set
+	# required_modules = ("scipy",), so that without SciPy only they are
+	# left out.
+	required_extra = "graph-agents"
+
 	@property
 	@abstractmethod
 	def graph_builder(self):

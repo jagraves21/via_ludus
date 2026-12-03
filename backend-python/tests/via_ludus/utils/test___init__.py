@@ -9,6 +9,7 @@ EXPORTS = [
 	("Timer", timing, "Timer"),
 	("time_block", timing, "time_block"),
 	("OptionalDependencyError", optional_dependencies, "OptionalDependencyError"),
+	("is_module_available", optional_dependencies, "is_module_available"),
 	("requires_extra", optional_dependencies, "requires_extra"),
 	("tqdm", progress, "tqdm"),
 ]

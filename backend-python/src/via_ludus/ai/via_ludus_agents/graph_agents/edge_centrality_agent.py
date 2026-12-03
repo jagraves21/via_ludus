@@ -2,7 +2,10 @@ from abc import ABC, abstractmethod
 
 import networkx as nx
 
-from ....player import	RandomMaxSelectorMixin
+from ....player import (
+	MaxSelectorMixin,
+	RandomMaxSelectorMixin
+)
 
 from ..utils import get_concrete_subclasses
 
@@ -79,6 +82,7 @@ class EdgeCurrentFlowBetweennessCentralityAgent(
 	EdgeCentralityAgent,
 ):
 	name = "Daniel"
+	required_modules = ("scipy",)
 
 	def edge_centrality(self, graph):
 		if not nx.is_connected(graph):
@@ -94,10 +98,11 @@ class EdgeCurrentFlowBetweennessCentralityAgent(
 class EdgeCurrentFlowBetweennessCentralitySubsetAgent(
 	#UndirectedMoveGraphMixin,
 	UndirectedOpponentMoveGraphMixin,
-	RandomMaxSelectorMixin,
+	MaxSelectorMixin,
 	EdgeCentralityAgent,
 ):
 	name = "Mark"
+	required_modules = ("scipy",)
 
 	def edge_centrality(self, graph):
 		if not nx.is_connected(graph):

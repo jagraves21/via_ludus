@@ -1,10 +1,25 @@
-
 from functools import wraps
 from importlib import import_module
+from importlib.util import find_spec
 
 
 class OptionalDependencyError(ImportError):
 	"""Optional dependency unavailable."""
+
+
+def is_module_available(module_name):
+	"""Return whether module_name can be imported, without importing it.
+
+	Only the module's location is looked up, so checking a large
+	library (SciPy, say) costs nothing at import time.
+	"""
+	try:
+		return find_spec(module_name) is not None
+	except ModuleNotFoundError:
+		# A parent package is missing, as for "scipy.sparse" without
+		# SciPy.
+		return False
+
 
 def requires_extra(module_name, extra_name):
 	def decorator(func):

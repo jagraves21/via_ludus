@@ -1,6 +1,7 @@
 import warnings
 
 from ...utils.optional_dependencies import OptionalDependencyError
+from ..agent import AgentBase
 
 from .random_agent import RandomAgent
 from .shortest_path_agent import ShortestPathAgent
@@ -74,6 +75,33 @@ except OptionalDependencyError as exc:
 
 else:
 	VIA_LUDUS_AGENTS.update(GRAPH_AGENTS)
+
+	_unavailable_graph_agents = {
+		name: agent_class
+		for name, agent_class in AgentBase.get_unavailable_agents().items()
+		if issubclass(agent_class, graph_agents.GraphAgent)
+	}
+
+	if _unavailable_graph_agents:
+		_missing_modules = sorted({
+			module_name
+			for agent_class in _unavailable_graph_agents.values()
+			for module_name in agent_class.missing_modules()
+		})
+
+		warnings.warn(
+			f"{', '.join(_missing_modules)} is not installed, so these "
+			"graph agents will not be registered: "
+			f"{', '.join(sorted(_unavailable_graph_agents))}. Install it "
+			'with `pip install -e ".[graph-agents]"` from the repository '
+			"root.",
+			UserWarning,
+			stacklevel=2,
+		)
+
+		del _missing_modules
+
+	del _unavailable_graph_agents
 
 	__all__ += [
 		"OffensiveDistanceAgent",

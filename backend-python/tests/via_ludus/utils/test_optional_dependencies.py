@@ -23,7 +23,11 @@ from pathlib import Path
 import pytest
 
 import via_ludus
-from via_ludus.utils import OptionalDependencyError, requires_extra
+from via_ludus.utils import (
+	OptionalDependencyError,
+	is_module_available,
+	requires_extra,
+)
 
 
 SOURCE_ROOT = Path(via_ludus.__file__).resolve().parents[1]
@@ -447,3 +451,32 @@ class TestRequiresExtra:
 
 		assert not isinstance(excinfo.value, OptionalDependencyError)
 		assert excinfo.value.name == "via_ludus_inner_missing_module"
+
+
+class TestIsModuleAvailable:
+	def test_an_installed_module_is_available(self):
+		assert is_module_available("json") is True
+
+	def test_a_submodule_of_an_installed_package_is_available(self):
+		assert is_module_available("email.mime") is True
+
+	def test_a_missing_module_is_not_available(self):
+		assert is_module_available("via_ludus_missing_module") is False
+
+	def test_a_submodule_of_a_missing_package_is_not_available(self):
+		assert is_module_available("via_ludus_missing_package.sub") is False
+
+	def test_a_blocked_module_is_not_available(self, block_imports):
+		block_imports("json")
+
+		assert is_module_available("json") is False
+
+	def test_checking_does_not_import_the_module(self, tmp_path, monkeypatch):
+		# A module that would fail loudly if it were ever executed.
+		(tmp_path / "via_ludus_never_imported.py").write_text(
+			"raise RuntimeError('this module must not be imported')\n"
+		)
+		monkeypatch.syspath_prepend(str(tmp_path))
+
+		assert is_module_available("via_ludus_never_imported") is True
+		assert "via_ludus_never_imported" not in sys.modules

@@ -30,7 +30,7 @@ The tests mirror the structure of the code they test, and each test file is name
 
 Every source file has exactly one test file, including each package's `__init__.py` (which is tested for its exports, `__all__` and any code it defines, such as `resolve_board`). If a test file gets long, keep it as one file and divide it into sections with comments rather than splitting it, as `test_results.py` and `board/test_base.py` do. These two files also hold the tests that compare behaviour across implementations (`SearchBoard` against `UnionFindBoard`) and the property tests.
 
-Not yet covered: `via_ludus_agents/graph_agents/` and `via_ludus_agents/monte_carlo_agents/`. They have no test directories yet; when they get them, add an `__init__.py` to each.
+Not yet covered: the individual agents in `via_ludus_agents/graph_agents/` (only its `__init__.py` is tested, including which agents need SciPy), and `via_ludus_agents/monte_carlo_agents/`, which has no test directory yet; when it gets one, add an `__init__.py`.
 
 Shared fixtures for the game library live in [`tests/conftest.py`](conftest.py).
 
